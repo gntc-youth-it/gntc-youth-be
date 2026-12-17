@@ -66,8 +66,17 @@ public class SecurityConfig {
         return registration;
     }
 
+    // 먼저 등록한 패턴부터 맞춰 보므로, 보물 API를 /** 보다 앞에 둔다
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/treasure/**", treasureCorsConfiguration());
+        source.registerCorsConfiguration("/**", siteCorsConfiguration());
+        return source;
+    }
+
+    // 청년부 사이트는 로그인 쿠키(refreshToken)와 함께 부른다
+    private CorsConfiguration siteCorsConfiguration() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(
                 "https://gntc-youth.com",
@@ -78,9 +87,19 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
+        return configuration;
+    }
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
+    // QR 보물찾기 사이트는 로그인을 쓰지 않고 주소도 미리 정하지 않는다. 누구나 부르는 보물 API(/treasure, /treasure/draw)라
+    // 모든 사이트에 열어도 새로 생기는 위험이 없다. 쿠키는 받지 않아서 청년부 사이트의 로그인은 다른 사이트에 열리지 않는다.
+    // 관리자 API(/admin/treasure)는 이 경로가 아니라서 청년부 사이트에서만 부른다.
+    private CorsConfiguration treasureCorsConfiguration() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(false);
+        configuration.setMaxAge(3600L);
+        return configuration;
     }
 }
